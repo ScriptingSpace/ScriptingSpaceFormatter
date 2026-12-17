@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 // ─── pdf.js mock (hoisted before the module imports) ─────────────────────────
 // Two pages, deterministic viewports and per-page text. `render` records its
@@ -70,8 +70,16 @@ const pdfFile = (): FormatterFile => ({
     content: DATA_URL,
 });
 
+beforeEach(() => {
+    // The viewer renders eagerly and listens for window resizes when these
+    // observers are unavailable; happy-dom ships no-op stubs that never fire.
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.stubGlobal('ResizeObserver', undefined);
+});
+
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
     pdfjs.renderCalls.length = 0;
 });
